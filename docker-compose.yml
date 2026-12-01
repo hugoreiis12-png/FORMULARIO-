@@ -26,7 +26,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=${TRAEFIK_NETWORK:-traefik-proxy}
-      - traefik.http.routers.registroqr.rule=Host(`${APP_HOST:-registro.grupocampanha.com.br}`)
+      - traefik.http.routers.registroqr.rule=Host(`${APP_HOST:-registro.grupocampanha-c0a800a0.sslip.io}`)
       - traefik.http.routers.registroqr.entrypoints=${TRAEFIK_ENTRYPOINTS:-web}
       - traefik.http.services.registroqr.loadbalancer.server.port=3000
     volumes:

@@ -54,7 +54,7 @@ Defina pelo menos:
 
 | Variavel | Valor |
 |---|---|
-| `APP_HOST` | `registro.grupocampanha.com.br` |
+| `APP_HOST` | `registro.grupocampanha-c0a800a0.sslip.io` |
 | `TRAEFIK_NETWORK` | Nome exato da rede Docker compartilhada com o Traefik |
 | `TRAEFIK_ENTRYPOINTS` | EntryPoint HTTP, normalmente `web` |
 | `REGISTRO_API_KEY` | Segredo distinto de 32+ caracteres para clientes servidor-servidor |
@@ -82,10 +82,10 @@ No Traefik, a aplicacao publica labels para roteamento por `Host(APP_HOST)` e po
 Crie o registro DNS interno para o IP privado/VPN do Traefik e confirme que a porta 80 do host nao aceita conexoes de fora da VPN. Em um dispositivo conectado a VPN:
 
 ```bash
-curl -fsS http://registro.grupocampanha.com.br/api/health
+curl -fsS http://registro.grupocampanha-c0a800a0.sslip.io/api/health
 ```
 
-Resposta esperada: `{"ok":true}`. Abra tambem `http://registro.grupocampanha.com.br/formulario` no navegador e envie um registro controlado para confirmar a interface e a gravacao. O teste cria um registro real; remova-o pela rota administrativa se necessario.
+Resposta esperada: `{"ok":true}`. Abra tambem `http://registro.grupocampanha-c0a800a0.sslip.io/formulario` no navegador e envie um registro controlado para confirmar a interface e a gravacao. O teste cria um registro real; remova-o pela rota administrativa se necessario.
 
 ## 4. Atualizar e fazer backup
 
