@@ -27,8 +27,7 @@ services:
       - traefik.enable=true
       - traefik.docker.network=${TRAEFIK_NETWORK:-traefik-proxy}
       - traefik.http.routers.registroqr.rule=Host(`${APP_HOST:-registro.grupocampanha.jfc}`)
-      - traefik.http.routers.registroqr.entrypoints=${TRAEFIK_ENTRYPOINTS:-websecure}
-      - traefik.http.routers.registroqr.tls=true
+      - traefik.http.routers.registroqr.entrypoints=${TRAEFIK_ENTRYPOINTS:-web}
       - traefik.http.services.registroqr.loadbalancer.server.port=3000
     volumes:
       - registro-data:/app/data
