@@ -6,71 +6,85 @@ Siga a ordem. A inicialização no Bubble grava um registro de verdade, por isso
 
 ## 1. Publicar na VM (git + Docker + túnel Cloudflare)
 
-A VM precisa de `git`, Docker com o plugin `compose` e saída para a internet. **Nenhuma porta de entrada** precisa ser aberta.
+A VM usa o `cloudflared` que **já existe**, instalado como serviço (`systemd`, com `--token-file`). Não é preciso outro token, outro conector nem porta de entrada aberta. A VM precisa de `git` e Docker com o plugin `compose`.
 
-### 1.1 Enviar o código (no computador de desenvolvimento)
+O código vai pelo repositório git (branch `main`). Mantenha o repositório **privado**.
 
-Crie um repositório **privado** e vazio no servidor git da empresa. Depois:
+### 1.1 Conferir a porta (na VM)
 
 ```bash
-git remote add origin URL-DO-REPOSITORIO
-git push -u origin master
+docker compose version
+sudo ss -ltnp | grep ':3000 '
 ```
 
-### 1.2 Criar o túnel
+Se o segundo comando não mostrar nada, a porta 3000 está livre. Se mostrar, escolha outra e use-a em `HOST_PORT` e na rota do túnel.
 
-No painel Cloudflare Zero Trust, em **Networks → Tunnels** (os nomes dos menus podem variar):
+### 1.2 Subir o serviço pelo Portainer
 
-1. Crie um túnel novo do tipo **Cloudflared**, por exemplo `registroqr`. Não reaproveite os túneis existentes.
-2. Copie somente o **token** (o texto longo do comando de instalação). Não rode o comando na VM.
-3. Em **Public hostname**, crie a rota:
+Em **Stacks → Add stack** (os nomes podem variar com a versão):
+
+| Campo | Valor |
+|---|---|
+| Name | `registroqr` (define o nome do contêiner e do volume do banco) |
+| Build method | `Repository` |
+| Repository URL | endereço do repositório |
+| Repository reference | `refs/heads/main` |
+| Compose path | `docker-compose.yml` |
+| Authentication | ligada, com um token de acesso **somente leitura** |
+
+Em **Environment variables**, adicione, digitando os valores **sem aspas**:
+
+| Nome | Valor |
+|---|---|
+| `HOST_PORT` | porta livre da VM, ex.: `3010` |
+| `REGISTRO_API_KEY` | gerado com `openssl rand -hex 32` |
+| `ADMIN_TOKEN` | outro valor, gerado com o mesmo comando |
+
+Não crie `PORT`, `DATABASE_PATH` nem `CLOUDFLARE_TUNNEL_TOKEN`. As variáveis `SMTP_*` entram só no passo 4. Quem tem acesso à stack no Portainer enxerga esses valores.
+
+Clique em **Deploy the stack** e teste no terminal da VM, trocando a porta se for outra:
+
+```bash
+curl -s http://127.0.0.1:3010/api/health
+```
+
+A resposta esperada é `{"ok":true}`. Só passe para a rota depois disso.
+
+Se a aplicação já tiver sido iniciada pelo terminal, rode antes `docker compose down` na pasta clonada, **sem `-v`**. Se o Portainer não conseguir construir a imagem a partir do git, use o terminal (veja **Alternativas**).
+
+### 1.3 Adicionar a rota no túnel existente
+
+O túnel é gerenciado pelo painel. Em Cloudflare Zero Trust, **Networks → Tunnels** (os nomes dos menus podem variar), abra o túnel desta VM e **adicione** um public hostname. Não edite as rotas atuais nem reinicie o `cloudflared`.
 
 | Campo | Valor |
 |---|---|
 | Subdomain e Domain | ex.: `registro` e o domínio da empresa |
 | Service type | `HTTP` |
-| URL | `registroqr:3000` |
+| URL | `127.0.0.1:3000` (ou a porta de `HOST_PORT`) |
 
-`registroqr:3000` é o nome do serviço na rede do Docker. `localhost:3000` não funciona, porque o túnel roda em outro contêiner.
+Use `127.0.0.1`, não `localhost`: a aplicação escuta só em IPv4. Se já existir uma rota curinga (`*.dominio`), a nova precisa vir antes dela.
 
-### 1.3 Subir o serviço (na VM)
+Teste de fora: `curl -s https://SEU-HOSTNAME/api/health`.
 
-```bash
-git clone URL-DO-REPOSITORIO registroqr
-cd registroqr
-cp .env.example .env
-chmod 600 .env
-openssl rand -hex 32   # REGISTRO_API_KEY
-openssl rand -hex 32   # ADMIN_TOKEN (diferente do anterior)
-nano .env
-```
-
-No `.env`, preencha `REGISTRO_API_KEY`, `ADMIN_TOKEN` e `CLOUDFLARE_TUNNEL_TOKEN`. Deixe `SMTP_HOST` vazio por enquanto. Se a porta 3000 da VM estiver ocupada, defina `HOST_PORT` (a rota do túnel continua `registroqr:3000`).
+Se falhar, veja a linha completa do erro na VM. Ela informa o destino que o túnel não alcançou:
 
 ```bash
-docker compose --profile tunnel up -d --build
-docker compose --profile tunnel ps
-curl -s https://SEU-HOSTNAME/api/health
+sudo journalctl -u cloudflared --since "15 min ago" --no-pager | grep -i "origin"
 ```
-
-A resposta esperada é `{"ok":true}`.
 
 **Cloudflare Access e proteção contra bots:** o Bubble não faz login nem resolve desafios. Se o domínio tiver uma política de Access, regras de WAF ou Bot Fight Mode, libere o caminho `/api/registros` para `POST`. Um 403 com página HTML indica esse bloqueio.
 
 ### 1.4 Atualizar depois
 
-No computador, faça commit e `git push`. Na VM:
+No computador, faça commit e `git push`. No Portainer, abra a stack e use **Pull and redeploy**. Confira que a mudança apareceu: o compose pede a reconstrução (`pull_policy: build`), mas isso foi testado no `docker compose`, não no Portainer. Se a versão antiga continuar, remova a imagem da stack e publique de novo.
 
-```bash
-git pull
-docker compose --profile tunnel up -d --build
-```
+O banco fica num volume do Docker e não é afetado pela atualização. Ao remover a stack, **não** marque a remoção de volumes.
 
-O banco fica num volume do Docker e não é afetado por `git pull` nem pela reconstrução.
+### Alternativas
 
-### Se a VM não usar Docker
-
-É preciso Node 24: `bun install --frozen-lockfile`, `bun run build` e `NODE_ENV=production node server.ts` como serviço do sistema. No `.env`, defina `PUBLIC_FORM=false` e `TRUST_PROXY=1`. Nesse caso, a rota do túnel aponta para `http://localhost:3000`, e o servidor também aceita conexões da rede local na porta 3000: bloqueie-a no firewall.
+- **Terminal, sem Portainer:** `git clone`, `cp .env.example .env`, `chmod 600 .env`, preencha o `.env` (senhas entre aspas simples) e rode `docker compose up -d --build`. Para atualizar: `git pull` e o mesmo comando. Não misture com a stack do Portainer.
+- **Túnel separado:** crie um túnel novo no painel, coloque o token dele em `CLOUDFLARE_TUNNEL_TOKEN`, use a rota `HTTP` → `registroqr:3000` e rode os comandos com `docker compose --profile tunnel`. Nunca repita o token de um túnel existente: os dois conectores virariam réplicas e dividiriam os pedidos.
+- **Sem Docker:** é preciso Node 24: `bun install --frozen-lockfile`, `bun run build` e `NODE_ENV=production node server.ts` como serviço do sistema. No `.env`, defina `PUBLIC_FORM=false` e `TRUST_PROXY=1`. A rota aponta para `127.0.0.1:3000`, e o servidor também aceita conexões da rede local nessa porta: bloqueie-a no firewall.
 
 > Não publique o `npm run dev`. Ele é só para desenvolvimento.
 
@@ -83,7 +97,7 @@ Em **Plugins → API Connector → Add another API**:
 | API Name | `RegistroQR` |
 | Authentication | `Private key in header` |
 | Key name | `x-api-key` |
-| Key value | o `REGISTRO_API_KEY` do `.env` |
+| Key value | o mesmo `REGISTRO_API_KEY` definido na stack |
 | Shared header | `Content-Type` = `application/json` |
 
 Na chamada:
@@ -151,24 +165,19 @@ curl -s -H "Authorization: Bearer $TOKEN" https://SEU-HOSTNAME/api/registros
 curl -s -X DELETE -H "Authorization: Bearer $TOKEN" https://SEU-HOSTNAME/api/registros/ID_DO_TESTE
 ```
 
-Confirme que não sobrou teste pendente. Depois preencha `SMTP_*` no `.env` e recrie o serviço:
+Confirme que não sobrou teste pendente. Depois, nas variáveis da stack no Portainer, adicione `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` e, se precisar, `SMTP_PORT` e `MAIL_FROM`. Publique a stack de novo e abra os logs do contêiner `registroqr-registroqr-1`.
 
-```bash
-docker compose --profile tunnel up -d
-docker compose logs -f registroqr
-```
-
-Ao ligar o SMTP, **todos os pendentes são enviados**. Faça um envio pelo Bubble e procure `E-mail enviado: REG-...` no log.
+Ao ligar o SMTP, **todos os pendentes são enviados**. Faça um envio pelo Bubble e procure `E-mail enviado: REG-...` no log. Se a senha tiver `$` e o login falhar, confira no Portainer se a variável chegou inteira ao contêiner.
 
 ## Backup
 
 ```bash
-docker compose stop registroqr
-docker compose cp registroqr:/app/data ./backup-registros
-docker compose start registroqr
+docker stop registroqr-registroqr-1
+docker cp registroqr-registroqr-1:/app/data ./backup-registros
+docker start registroqr-registroqr-1
 ```
 
-`docker compose down -v` apaga o volume do banco. Não use `-v`.
+Remover o volume `registroqr_registro-data` apaga o banco.
 
 ## Problemas comuns
 

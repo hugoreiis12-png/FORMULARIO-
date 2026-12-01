@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useQrDataUrl } from '../hooks/useQrDataUrl';
+import { openPrintBanner } from '../utils/printBanner';
 import { buildFormPath, buildFormUrl } from '../utils/qrUrl';
 
 interface QrCodeCardProps {
@@ -7,13 +9,17 @@ interface QrCodeCardProps {
 }
 
 export function QrCodeCard({ value }: QrCodeCardProps) {
-  const { status, dataUrl } = useQrDataUrl(buildFormUrl(window.location.origin, value));
+  const formUrl = buildFormUrl(window.location.origin, value);
+  const { status, dataUrl } = useQrDataUrl(formUrl);
+  const [popupBlocked, setPopupBlocked] = useState(false);
 
-  const handleDownload = () => {
-    const link = document.createElement('a');
-    link.href = dataUrl;
-    link.download = `${value.toLowerCase().replace(/[^a-z0-9-_]+/g, '-')}-formulario.png`;
-    link.click();
+  const handleBanner = () => {
+    const opened = openPrintBanner({
+      formUrl,
+      station: value,
+      logoUrl: `${window.location.origin}/assets/jfc-logo.png`,
+    });
+    setPopupBlocked(!opened);
   };
 
   return (
@@ -40,12 +46,18 @@ export function QrCodeCard({ value }: QrCodeCardProps) {
 
       <button
         type="button"
-        onClick={handleDownload}
+        onClick={handleBanner}
         disabled={status !== 'ready'}
         className="btn-ghost"
       >
-        Baixar PNG
+        Baixar banner
       </button>
+
+      {popupBlocked && (
+        <p role="alert" className="text-center text-sm text-amber-200">
+          Permita pop-ups neste site para abrir o banner.
+        </p>
+      )}
     </section>
   );
 }

@@ -4,14 +4,24 @@ name: registroqr
 services:
   registroqr:
     build: .
+    # reconstrói a cada subida, para o código novo do git não ficar numa imagem antiga
+    pull_policy: build
     restart: unless-stopped
-    env_file: .env
+    # sem env_file: os valores vêm das variáveis do Portainer ou do .env no terminal
     environment:
+      REGISTRO_API_KEY: ${REGISTRO_API_KEY:-}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      REGISTRO_EMAIL_TO: ${REGISTRO_EMAIL_TO:-}
+      SUBMIT_MAX_PER_HOUR: ${SUBMIT_MAX_PER_HOUR:-}
       # publicado para o Bubble: o formulário anônimo fica fechado por padrão
       PUBLIC_FORM: ${PUBLIC_FORM:-false}
       TRUST_PROXY: ${TRUST_PROXY:-1}
-      # o token do túnel não precisa chegar à aplicação
-      CLOUDFLARE_TUNNEL_TOKEN: ""
     # a porta fica só no próprio host; a internet entra pelo túnel
     ports:
       - "127.0.0.1:${HOST_PORT:-3000}:3000"
