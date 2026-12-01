@@ -1,6 +1,0 @@
-{
-  "name": "RegistroQR",
-  "description": "Sistema de leitura de QR Code com redirecionamento para formulário de registro de produção e observações.",
-  "requestFramePermissions": ["camera"],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

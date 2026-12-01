@@ -10,7 +10,6 @@ navegador conectado a VPN
   -> Traefik (HTTPS / certificado confiavel pelos clientes)
   -> rede Docker traefik-proxy
   -> container registroqr (interface + API)
-       -> rede interna app-internal
        -> volume registro-data (SQLite)
 ```
 

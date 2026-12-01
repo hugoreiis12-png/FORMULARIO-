@@ -16,14 +16,12 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       REGISTRO_EMAIL_TO: ${REGISTRO_EMAIL_TO:-}
       SUBMIT_MAX_PER_HOUR: ${SUBMIT_MAX_PER_HOUR:-}
-      # The React UI sends to its API without exposing a secret in the browser.
-      # Keep this enabled only while VPN/firewall restrict access to Traefik.
+      # A interface envia sem segredo no navegador: mantenha o acesso restrito à rede local/VPN.
       PUBLIC_FORM: ${PUBLIC_FORM:-true}
       TRUST_PROXY: ${TRUST_PROXY:-1}
     expose:
       - "3000"
     networks:
-      - app-internal
       - traefik-proxy
     labels:
       - traefik.enable=true
@@ -43,8 +41,6 @@ services:
       - /tmp:size=16m,noexec,nosuid
 
 networks:
-  app-internal:
-    internal: true
   traefik-proxy:
     external: true
     name: ${TRAEFIK_NETWORK:-traefik-proxy}
