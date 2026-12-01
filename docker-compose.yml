@@ -1,0 +1,34 @@
+# nome fixo: isola contêineres e volumes dos outros projetos da VM
+name: registroqr
+
+services:
+  registroqr:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # publicado para o Bubble: o formulário anônimo fica fechado por padrão
+      PUBLIC_FORM: ${PUBLIC_FORM:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      # o token do túnel não precisa chegar à aplicação
+      CLOUDFLARE_TUNNEL_TOKEN: ""
+    # a porta fica só no próprio host; a internet entra pelo túnel
+    ports:
+      - "127.0.0.1:${HOST_PORT:-3000}:3000"
+    volumes:
+      - registro-data:/app/data
+
+  # túnel dedicado a este serviço, independente dos que já existem na VM
+  tunnel:
+    image: cloudflare/cloudflared:2026.11.2
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      registroqr:
+        condition: service_healthy
+
+volumes:
+  registro-data:

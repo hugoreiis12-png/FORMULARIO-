@@ -1,0 +1,60 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+import express from 'express';
+import type { Express } from 'express';
+import { createApiApp } from './server/app.ts';
+import { loadMailConfig } from './server/config.ts';
+import { openDatabase } from './server/database.ts';
+import { startEmailNotifications } from './server/notifications/start.ts';
+import { loadSecurityConfig } from './server/security/config.ts';
+
+dotenv.config();
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT) || 3000;
+const IS_PROD = process.env.NODE_ENV === 'production';
+const DATABASE_PATH =
+  process.env.DATABASE_PATH || path.resolve(__dirname, 'data', 'registros.sqlite');
+
+async function mountFrontend(app: Express): Promise<void> {
+  if (!IS_PROD) {
+    const { createServer } = await import('vite');
+    const vite = await createServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+    return;
+  }
+  const distDir = path.resolve(__dirname, 'dist');
+  app.use(express.static(distDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) {
+      next();
+      return;
+    }
+    res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
+
+async function startServer() {
+  const security = loadSecurityConfig(process.env);
+  if (!security.allowAnonymousSubmit && !security.apiKey) {
+    console.warn('PUBLIC_FORM=false sem REGISTRO_API_KEY: nenhum envio será aceito.');
+  }
+  const db = openDatabase(DATABASE_PATH);
+  const notifyNewRegistro = startEmailNotifications(db, loadMailConfig(process.env));
+
+  const app = createApiApp(db, notifyNewRegistro, security);
+  await mountFrontend(app);
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Servidor RegistroQR rodando na porta ${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Falha ao iniciar servidor:', err);
+  process.exit(1);
+});

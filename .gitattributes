@@ -1,0 +1,5 @@
+# finais de linha LF: o código é editado no Windows e executado em Linux
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary

@@ -1,0 +1,6 @@
+# segredos e dados pessoais nunca entram na imagem
+.env*
+data
+node_modules
+dist
+*.log
