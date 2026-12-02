@@ -6,7 +6,8 @@ export interface AcessoConfig {
   publicHost: string;
   sessionSecret: string;
   sessionDays: number;
-  verifyUrl: string;
+  tableUrl?: string;
+  workflowUrl?: string;
   bubbleToken: string;
 }
 
@@ -19,11 +20,17 @@ function required(value: string | undefined, name: string): string {
 export function loadAcessoConfig(env: NodeJS.ProcessEnv): AcessoConfig | null {
   const publicHost = env.PUBLIC_HOST?.trim().toLowerCase();
   if (!publicHost) return null;
+  const tableUrl = env.BUBBLE_ACESSO_URL?.trim() || undefined;
+  const workflowUrl = env.BUBBLE_VERIFY_URL?.trim() || undefined;
+  if (!tableUrl && !workflowUrl) {
+    throw new Error('Defina BUBBLE_VERIFY_URL e/ou BUBBLE_ACESSO_URL quando PUBLIC_HOST está definido.');
+  }
   return {
     publicHost,
     sessionSecret: required(readSecret(env, 'ACESSO_SESSION_SECRET'), 'ACESSO_SESSION_SECRET'),
     sessionDays: Number(env.ACESSO_SESSION_DAYS) || DEFAULT_SESSION_DAYS,
-    verifyUrl: required(env.BUBBLE_ACESSO_URL?.trim(), 'BUBBLE_ACESSO_URL'),
+    tableUrl,
+    workflowUrl,
     bubbleToken: required(env.BUBBLE_API_TOKEN?.trim(), 'BUBBLE_API_TOKEN'),
   };
 }

@@ -5,7 +5,12 @@ import { describe, it, type TestContext } from 'node:test';
 import { createApiApp } from '../app.ts';
 import { openDatabase } from '../database.ts';
 import type { SecurityConfig } from '../security/config.ts';
-import { createBubbleVerifier, type CpfVerifier } from './bubbleVerifier.ts';
+import {
+  anyVerifier,
+  createTableVerifier,
+  createWorkflowVerifier,
+  type CpfVerifier,
+} from './bubbleVerifier.ts';
 import { normalizeCpf } from './cpf.ts';
 import { createAcessoGate } from './gate.ts';
 import { createSessionToken, isValidSessionToken } from './session.ts';
@@ -20,7 +25,7 @@ const SECURITY: SecurityConfig = {
 };
 
 async function serve(t: TestContext, verify: CpfVerifier, publicHost = '127.0.0.1') {
-  const config = { publicHost, sessionSecret: SECRET, sessionDays: 7, verifyUrl: '', bubbleToken: '' };
+  const config = { publicHost, sessionSecret: SECRET, sessionDays: 7, bubbleToken: '' };
   const app = createApiApp(openDatabase(':memory:'), () => {}, SECURITY, createAcessoGate({ config, verify }));
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
@@ -104,23 +109,27 @@ describe('acesso pelo nome público', () => {
 });
 
 describe('consulta ao Bubble', () => {
-  async function fakeBubble(t: TestContext, status: number, results: unknown[]) {
-    const seen: { url?: URL; auth?: string } = {};
+  async function fakeBubble(t: TestContext, status: number, response: object) {
+    const seen: { url?: URL; auth?: string; body?: string } = {};
     const server = createServer((req, res) => {
       seen.url = new URL(req.url!, 'http://bubble');
       seen.auth = req.headers.authorization;
-      res.writeHead(status, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ response: { results } }));
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => {
+        seen.body = body;
+        res.writeHead(status, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ response }));
+      });
     }).listen(0, '127.0.0.1');
     await new Promise((resolve) => server.once('listening', resolve));
     t.after(() => server.close());
-    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/obj/acessoformulario`;
-    return { verify: createBubbleVerifier(url, 'tok'), seen };
+    return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/x`, seen };
   }
 
-  it('busca CPF ativo com e sem pontuação e usa o token', async (t) => {
-    const { verify, seen } = await fakeBubble(t, 200, [{ _id: '1' }]);
-    assert.equal(await verify('52998224725'), true);
+  it('tabela: busca CPF ativo com e sem pontuação e usa o token', async (t) => {
+    const { url, seen } = await fakeBubble(t, 200, { results: [{ _id: '1' }] });
+    assert.equal(await createTableVerifier(url, 'tok')('52998224725'), true);
     assert.equal(seen.auth, 'Bearer tok');
     assert.deepEqual(JSON.parse(seen.url!.searchParams.get('constraints')!), [
       { key: 'cpf', constraint_type: 'in', value: ['52998224725', '529.982.247-25'] },
@@ -128,9 +137,24 @@ describe('consulta ao Bubble', () => {
     ]);
   });
 
-  it('nega sem resultado e falha (sem liberar) quando o Bubble erra', async (t) => {
-    assert.equal(await (await fakeBubble(t, 200, [])).verify('52998224725'), false);
-    await assert.rejects((await fakeBubble(t, 401, [])).verify('52998224725'));
+  it('workflow: envia o CPF e lê autorizado', async (t) => {
+    const yes = await fakeBubble(t, 200, { autorizado: true });
+    assert.equal(await createWorkflowVerifier(yes.url, 'tok')('52998224725'), true);
+    assert.deepEqual(JSON.parse(yes.seen.body!), { cpf: '52998224725' });
+    const no = await fakeBubble(t, 200, { autorizado: false });
+    assert.equal(await createWorkflowVerifier(no.url, 'tok')('52998224725'), false);
+    await assert.rejects(createWorkflowVerifier((await fakeBubble(t, 401, {})).url, 'tok')('1'));
+  });
+
+  it('libera se qualquer fonte autorizar, mesmo com a outra fora do ar', async () => {
+    const yes: CpfVerifier = async () => true;
+    const no: CpfVerifier = async () => false;
+    const down: CpfVerifier = async () => {
+      throw new Error('fora do ar');
+    };
+    assert.equal(await anyVerifier([down, yes])('1'), true);
+    assert.equal(await anyVerifier([no, no])('1'), false);
+    await assert.rejects(anyVerifier([no, down])('1'), /fora do ar/);
   });
 });
 
