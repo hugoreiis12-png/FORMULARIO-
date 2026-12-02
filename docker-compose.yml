@@ -18,7 +18,14 @@ services:
       SUBMIT_MAX_PER_HOUR: ${SUBMIT_MAX_PER_HOUR:-}
       # A interface envia sem segredo no navegador: mantenha o acesso restrito à rede local/VPN.
       PUBLIC_FORM: ${PUBLIC_FORM:-true}
-      TRUST_PROXY: ${TRUST_PROXY:-1}
+      # 2 = Traefik + cloudflared; o Traefik descarta X-Forwarded-For de quem não é da rede Docker
+      TRUST_PROXY: ${TRUST_PROXY:-2}
+      # Nome público (túnel da Cloudflare): exige CPF autorizado no Bubble. Vazio = desligado
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
+      ACESSO_SESSION_SECRET: ${ACESSO_SESSION_SECRET:-}
+      ACESSO_SESSION_DAYS: ${ACESSO_SESSION_DAYS:-7}
+      BUBBLE_ACESSO_URL: ${BUBBLE_ACESSO_URL:-}
+      BUBBLE_API_TOKEN: ${BUBBLE_API_TOKEN:-}
     expose:
       - "3000"
     networks:
@@ -28,6 +35,10 @@ services:
       - traefik.docker.network=${TRAEFIK_NETWORK:-traefik-proxy}
       - traefik.http.routers.registroqr.rule=Host(`${APP_HOST:-registro.grupocampanha-c0a800a0.sslip.io}`)
       - traefik.http.routers.registroqr.entrypoints=${TRAEFIK_ENTRYPOINTS:-web}
+      - traefik.http.routers.registroqr.service=registroqr
+      - traefik.http.routers.registroqr-publico.rule=Host(`${PUBLIC_HOST:-publico.invalid}`)
+      - traefik.http.routers.registroqr-publico.entrypoints=${TRAEFIK_ENTRYPOINTS:-web}
+      - traefik.http.routers.registroqr-publico.service=registroqr
       - traefik.http.services.registroqr.loadbalancer.server.port=3000
     volumes:
       - registro-data:/app/data

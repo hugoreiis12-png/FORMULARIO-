@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppHeader } from './components/AppHeader';
-import { FormularioView } from './components/FormularioView';
+import { AccessDeniedNotice } from './components/AccessDeniedNotice';
+import { FormularioRoute } from './components/FormularioRoute';
 import { QrCodeCard } from './components/QrCodeCard';
 import { cn } from './lib/utils';
 import type { AppRoute, FormPrefill } from './types';
@@ -42,10 +43,17 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  const [accessDenied, setAccessDenied] = useState(false);
+
   const goToRegistrar = () => {
     window.history.pushState({}, '', '/');
     setLocation({ route: '/', prefill: {} });
     window.scrollTo({ top: 0 });
+  };
+
+  const handleAccessDenied = () => {
+    setAccessDenied(true);
+    goToRegistrar();
   };
 
   const clearPrefill = () => {
@@ -62,13 +70,15 @@ export default function App() {
           route === '/' ? 'pt-19.75' : 'pt-7.5',
         )}
       >
+        {route === '/' && accessDenied && <AccessDeniedNotice />}
         {route === '/' ? (
           <QrCodeCard value={DEFAULT_QR_ORIGEM} />
         ) : (
-          <FormularioView
+          <FormularioRoute
             prefill={prefill}
             onClearPrefill={clearPrefill}
             onBackToQr={goToRegistrar}
+            onAccessDenied={handleAccessDenied}
           />
         )}
       </main>

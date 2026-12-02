@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import express from 'express';
 import type { Express, NextFunction, Request, Response } from 'express';
+import { createAcessoGate, type AcessoGate } from './acesso/gate.ts';
 import { createRegistrosRouter } from './registros/routes.ts';
 import type { SecurityConfig } from './security/config.ts';
 import { createGuards } from './security/guards.ts';
@@ -25,6 +26,7 @@ export function createApiApp(
   db: DatabaseSync,
   onCreated: () => void,
   security: SecurityConfig,
+  acesso: AcessoGate = createAcessoGate(),
 ): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -33,7 +35,12 @@ export function createApiApp(
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
-  app.use('/api/registros', createRegistrosRouter(db, onCreated, createGuards(security)));
+  app.use('/api/acesso', acesso.router);
+  app.use(
+    '/api/registros',
+    acesso.protectRegistros,
+    createRegistrosRouter(db, onCreated, createGuards(security)),
+  );
   app.use(handleBodyError);
   return app;
 }

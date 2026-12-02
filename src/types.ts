@@ -25,4 +25,13 @@ export interface FormPrefill {
   qrOrigem?: string;
 }
 
+export interface AcessoStatus {
+  exigido: boolean;
+  liberado: boolean;
+}
+
+export type AcessoState = 'verificando' | 'liberado' | 'pedir-cpf' | 'erro';
+
+export type CpfResult = 'autorizado' | 'negado';
+
 export const OBS_MAX_LENGTH = 150;

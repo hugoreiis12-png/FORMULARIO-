@@ -8,7 +8,9 @@ export function FormHeading() {
     <div className="flex flex-col gap-2">
       <p className="text-sm leading-5 font-medium text-eyebrow">Formulário de Produção</p>
       <h1 className="text-2xl leading-7.25 font-semibold">
-        Preencha os dados após escanear o QR
+        Coloborador JFC
+        <br />
+        Registre sua sugestão para de produtos e processos.
       </h1>
     </div>
   );

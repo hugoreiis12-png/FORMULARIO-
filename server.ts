@@ -3,6 +3,9 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
 import type { Express } from 'express';
+import { createBubbleVerifier } from './server/acesso/bubbleVerifier.ts';
+import { loadAcessoConfig } from './server/acesso/config.ts';
+import { createAcessoGate } from './server/acesso/gate.ts';
 import { createApiApp } from './server/app.ts';
 import { loadMailConfig } from './server/config.ts';
 import { openDatabase } from './server/database.ts';
@@ -38,6 +41,13 @@ async function mountFrontend(app: Express): Promise<void> {
   });
 }
 
+function loadAcessoGate() {
+  const config = loadAcessoConfig(process.env);
+  if (!config) return createAcessoGate();
+  console.log(`Verificação por CPF ativa em ${config.publicHost}`);
+  return createAcessoGate({ config, verify: createBubbleVerifier(config.verifyUrl, config.bubbleToken) });
+}
+
 async function startServer() {
   const security = loadSecurityConfig(process.env);
   if (!security.allowAnonymousSubmit && !security.apiKey) {
@@ -46,7 +56,7 @@ async function startServer() {
   const db = openDatabase(DATABASE_PATH);
   const notifyNewRegistro = startEmailNotifications(db, loadMailConfig(process.env));
 
-  const app = createApiApp(db, notifyNewRegistro, security);
+  const app = createApiApp(db, notifyNewRegistro, security, loadAcessoGate());
   await mountFrontend(app);
 
   app.listen(PORT, '0.0.0.0', () => {

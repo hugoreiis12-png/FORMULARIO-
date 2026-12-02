@@ -41,7 +41,7 @@ function toHtml(rows: Array<[string, string]>): string {
     .join('');
   return (
     '<div style="font-family:Arial,sans-serif;color:#1f2937">' +
-    '<h2 style="color:#1b4315">Novo registro de produção</h2>' +
+    '<h2 style="color:#1b4315">Novo registro de sugestão </h2>' +
     `<table style="border-collapse:collapse">${body}</table></div>`
   );
 }
@@ -49,7 +49,7 @@ function toHtml(rows: Array<[string, string]>): string {
 export function buildRegistroEmail(registro: RegistroProducao) {
   const rows = toRows(registro);
   return {
-    subject: toSingleLine(`Novo registro de produção ${registro.protocolo} - ${registro.produto}`),
+    subject: toSingleLine(`Novo registro de registro de sugestão${registro.protocolo} - ${registro.produto}`),
     text: rows.map(([label, value]) => `${label}: ${value}`).join('\n'),
     html: toHtml(rows),
   };

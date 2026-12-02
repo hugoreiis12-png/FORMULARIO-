@@ -9,7 +9,7 @@ export interface SecurityConfig {
   trustProxyHops: number;
 }
 
-function readSecret(env: NodeJS.ProcessEnv, name: string): string | undefined {
+export function readSecret(env: NodeJS.ProcessEnv, name: string): string | undefined {
   const value = env[name]?.trim();
   if (!value) return undefined;
   if (value.length < MIN_SECRET_LENGTH) {
