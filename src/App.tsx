@@ -5,7 +5,7 @@ import { FormularioRoute } from './components/FormularioRoute';
 import { QrCodeCard } from './components/QrCodeCard';
 import { cn } from './lib/utils';
 import type { AppRoute, FormPrefill } from './types';
-import { DEFAULT_QR_ORIGEM } from './utils/qrUrl';
+import { QR_ORIGEM } from './utils/tema';
 
 const ROUTE_TITLES: Record<AppRoute, string> = {
   '/': 'RegistroQR',
@@ -72,7 +72,7 @@ export default function App() {
       >
         {route === '/' && accessDenied && <AccessDeniedNotice />}
         {route === '/' ? (
-          <QrCodeCard value={DEFAULT_QR_ORIGEM} />
+          <QrCodeCard value={QR_ORIGEM} />
         ) : (
           <FormularioRoute
             prefill={prefill}

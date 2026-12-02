@@ -22,6 +22,9 @@ h1 { max-width: 170mm; font-size: 34pt; font-weight: 700; line-height: 1.2; colo
 .toolbar button { padding: 12px 22px; border: 0; border-radius: 12px; background: #1f7a36; color: #fff; font: 700 16px Poppins, Arial, sans-serif; cursor: pointer; }
 .warning { padding: 10px 14px; border-radius: 12px; background: #fffbeb; color: #92400e; font-size: 14px; }
 .warning[hidden] { display: none; }
+[data-tema="laranja"] .logo { width: 40mm; }
+[data-tema="laranja"] .frame { border-color: #e8731f; }
+[data-tema="laranja"] .toolbar button { background: #e8731f; }
 @media print { body { background: #fff; } .toolbar { display: none; } }
 </style>
 </head>

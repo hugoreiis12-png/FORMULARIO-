@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { useQrDataUrl } from '../hooks/useQrDataUrl';
 import { openPrintBanner } from '../utils/printBanner';
 import { buildFormPath, buildFormUrl } from '../utils/qrUrl';
+import { LOGO_URL } from '../utils/tema';
 
 interface QrCodeCardProps {
   value: string;
@@ -17,7 +18,7 @@ export function QrCodeCard({ value }: QrCodeCardProps) {
     const opened = openPrintBanner({
       formUrl,
       station: value,
-      logoUrl: `${window.location.origin}/assets/jfc-logo.png`,
+      logoUrl: `${window.location.origin}${LOGO_URL}`,
     });
     setPopupBlocked(!opened);
   };

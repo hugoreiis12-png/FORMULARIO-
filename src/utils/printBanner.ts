@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { BANNER_DOCUMENT } from './bannerTemplate';
+import { TEMA } from './tema';
 
 const PRINT_QR_OPTIONS = {
   // correção alta: o impresso continua legível com pequenos danos
@@ -20,6 +21,7 @@ interface BannerData {
 async function fillBanner(page: Window, { formUrl, station, logoUrl }: BannerData) {
   const find = <T extends Element>(selector: string) => page.document.querySelector<T>(selector)!;
   const images = [find<HTMLImageElement>('.logo'), find<HTMLImageElement>('.qr')];
+  page.document.documentElement.dataset.tema = TEMA;
   images[0].src = logoUrl;
   images[1].src = await QRCode.toDataURL(formUrl, PRINT_QR_OPTIONS);
   find('.station').textContent = station;

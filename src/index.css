@@ -14,6 +14,15 @@
   --color-glow: #9be07a;
 }
 
+/* forms.niojfc.cloud: mesma base verde, detalhes em laranja (tons da faixa do logo) */
+:root[data-tema="laranja"] {
+  --color-eyebrow: #fdba74;
+  --color-action-from: #f39233;
+  --color-action-to: #e0601c;
+  --color-glow: #fb923c;
+  --color-line: #f3c9a3;
+}
+
 @layer components {
   .app-backdrop {
     min-height: 100vh;
@@ -57,7 +66,7 @@
   .glass-input:focus {
     outline: none;
     border-color: var(--color-glow);
-    box-shadow: 0 0 0 3px #9be07a59;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-glow) 35%, transparent);
   }
 
   .btn-gradient,
